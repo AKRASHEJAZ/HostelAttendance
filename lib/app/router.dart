@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../features/attendance/views/attendance_screen.dart';
 import '../features/dashboard/views/dashboard_screen.dart';
+import '../features/out_pass/views/out_pass_screen.dart';
 import '../features/reports/views/reports_screen.dart';
 import '../features/rooms/views/rooms_screen.dart';
 import '../features/students/views/students_screen.dart';
@@ -20,6 +21,7 @@ class _AppRouterState extends State<AppRouter> {
     DashboardScreen(),
     RoomsScreen(),
     StudentsScreen(),
+    OutPassScreen(),
     AttendanceScreen(),
     ReportsScreen(),
   ];
@@ -39,6 +41,11 @@ class _AppRouterState extends State<AppRouter> {
       icon: Icon(Icons.people_outline),
       selectedIcon: Icon(Icons.people),
       label: 'Students',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.login_outlined),
+      selectedIcon: Icon(Icons.login),
+      label: 'Pass',
     ),
     NavigationDestination(
       icon: Icon(Icons.fact_check_outlined),

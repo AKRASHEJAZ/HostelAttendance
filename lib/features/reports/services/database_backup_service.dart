@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/services/app_notification_service.dart';
 import '../../../data/db/app_database.dart';
 
 class DatabaseBackupService {
@@ -27,11 +28,13 @@ class DatabaseBackupService {
     await _database.close();
 
     try {
+      final backupBytes = await sourceFile.readAsBytes();
       final outputPath = await FilePicker.saveFile(
         dialogTitle: 'Save backup',
         fileName: _buildBackupFileName(),
         type: FileType.custom,
         allowedExtensions: const ['db'],
+        bytes: backupBytes,
       );
 
       if (outputPath == null) {
@@ -42,7 +45,11 @@ class DatabaseBackupService {
           ? outputPath
           : '$outputPath.db';
 
-      await sourceFile.copy(normalizedOutputPath);
+      final outputFile = File(normalizedOutputPath);
+      if (!await outputFile.exists()) {
+        await outputFile.writeAsBytes(backupBytes, flush: true);
+      }
+
       return normalizedOutputPath;
     } finally {
       await _database.database;
@@ -82,6 +89,7 @@ class DatabaseBackupService {
     try {
       await importedFile.copy(targetPath);
       await _validateImportedDatabase();
+      await AppNotificationService.instance.syncAll();
       return targetPath;
     } catch (_) {
       await _database.close();

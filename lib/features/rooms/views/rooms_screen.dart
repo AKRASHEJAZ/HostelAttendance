@@ -97,6 +97,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'rooms_add_fab',
         onPressed: _openCreateRoomDialog,
         label: const Text('Add room'),
         icon: const Icon(Icons.add),

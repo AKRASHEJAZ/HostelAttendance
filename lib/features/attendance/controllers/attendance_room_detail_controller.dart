@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/services/app_notification_service.dart';
 import '../../../data/models/attendance_entry_input.dart';
 import '../../../data/models/attendance_record_model.dart';
 import '../../../data/models/attendance_status.dart';
@@ -60,7 +61,11 @@ class AttendanceRoomDetailController extends ChangeNotifier {
           .map(
             (student) => AttendanceStudentState(
               student: student,
-              status: roomRecords[student.studentId]?.status ?? AttendanceStatus.present,
+              status:
+                  roomRecords[student.studentId]?.status ??
+                  (student.hasActiveOutPass
+                      ? AttendanceStatus.leave
+                      : AttendanceStatus.present),
             ),
           )
           .toList();
@@ -104,6 +109,7 @@ class AttendanceRoomDetailController extends ChangeNotifier {
             )
             .toList(),
       );
+      await AppNotificationService.instance.syncDailyAttendanceReminder();
       await load();
       return true;
     } catch (_) {

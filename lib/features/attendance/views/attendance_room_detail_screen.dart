@@ -122,6 +122,7 @@ class _AttendanceRoomDetailScreenState extends State<AttendanceRoomDetailScreen>
         animation: _controller,
         builder: (context, _) {
           return FloatingActionButton.extended(
+            heroTag: 'attendance_save_fab',
             onPressed: _controller.isLoading || _controller.isSaving || !_controller.hasStudents
                 ? null
                 : _save,
@@ -236,6 +237,38 @@ class _RoomStudentCard extends StatelessWidget {
                       Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72),
                 ),
           ),
+          if (state.student.hasActiveOutPass) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.secondary,
+                      width: 2,
+                    ),
+                  ),
+                  child: Text(
+                    'Out Pass',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.secondary,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              state.student.activeOutPassReason!,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.72),
+                  ),
+            ),
+          ],
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,

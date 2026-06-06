@@ -3,6 +3,7 @@ import 'package:hostel_attendance/data/models/attendance_entry_input.dart';
 import 'package:hostel_attendance/data/models/attendance_filters.dart';
 import 'package:hostel_attendance/data/models/attendance_status.dart';
 import 'package:hostel_attendance/data/repositories/attendance_repository.dart';
+import 'package:hostel_attendance/data/repositories/out_pass_repository.dart';
 import 'package:hostel_attendance/data/repositories/room_repository.dart';
 import 'package:hostel_attendance/data/repositories/student_repository.dart';
 
@@ -11,12 +12,14 @@ import '../helpers/test_database.dart';
 void main() {
   late dynamic database;
   late AttendanceRepository attendanceRepository;
+  late OutPassRepository outPassRepository;
   late StudentRepository studentRepository;
   late RoomRepository roomRepository;
 
   setUp(() {
     database = createTestDatabase();
     attendanceRepository = AttendanceRepository(database);
+    outPassRepository = OutPassRepository(database);
     studentRepository = StudentRepository(database);
     roomRepository = RoomRepository(database);
   });
@@ -55,6 +58,33 @@ void main() {
 
     expect(students, hasLength(1));
     expect(students.single.studentId, activeStudentId);
+  });
+
+  test('getStudentsForRoomOnDate includes active out pass details', () async {
+    final roomId = await roomRepository.createRoom(name: 'Room 1', capacity: 2);
+    final studentId = await studentRepository.createStudent(
+      name: 'Ahsan',
+      registrationNo: 'REG-9',
+    );
+
+    await studentRepository.assignStudentToRoom(
+      studentId: studentId,
+      roomId: roomId,
+      startDate: DateTime(2026, 6, 1),
+    );
+    await outPassRepository.createOutPass(
+      studentId: studentId,
+      reason: 'Medical',
+      outTime: DateTime(2026, 6, 6, 9, 0),
+    );
+
+    final students = await attendanceRepository.getStudentsForRoomOnDate(
+      roomId: roomId,
+      date: DateTime(2026, 6, 6),
+    );
+
+    expect(students.single.hasActiveOutPass, isTrue);
+    expect(students.single.activeOutPassReason, 'Medical');
   });
 
   test('saveDailyAttendance replaces same student record on same day', () async {
@@ -123,6 +153,11 @@ void main() {
       roomId: roomTwoId,
       startDate: DateTime(2026, 6, 1),
     );
+    await outPassRepository.createOutPass(
+      studentId: studentTwoId,
+      reason: 'Family visit',
+      outTime: DateTime(2026, 6, 6, 7, 0),
+    );
 
     await attendanceRepository.saveDailyAttendance(
       roomId: roomOneId,
@@ -162,6 +197,7 @@ void main() {
     expect(summary.totalRooms, 2);
     expect(summary.totalStudents, 2);
     expect(summary.assignedStudents, 2);
+    expect(summary.outPassCount, 1);
     expect(summary.presentCount, 1);
     expect(summary.absentCount, 0);
     expect(summary.leaveCount, 1);

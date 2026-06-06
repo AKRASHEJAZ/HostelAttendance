@@ -108,6 +108,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           value: summary.assignedStudents.toString(),
                         ),
                         _DashboardMetricCard(
+                          label: 'Out pass',
+                          value: summary.outPassCount.toString(),
+                        ),
+                        _DashboardMetricCard(
                           label: 'Present',
                           value: summary.presentCount.toString(),
                         ),

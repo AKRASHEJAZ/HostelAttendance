@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/services/app_notification_service.dart';
 import '../../../data/models/hostel_room.dart';
 import '../../../data/repositories/room_repository.dart';
 import '../../../data/repositories/repository_exception.dart';
@@ -44,6 +45,7 @@ class RoomsController extends ChangeNotifier {
         floor: floor,
         capacity: capacity,
       );
+      await AppNotificationService.instance.syncDailyAttendanceReminder();
       await loadRooms();
       return true;
     } on RepositoryException catch (error) {
@@ -71,6 +73,7 @@ class RoomsController extends ChangeNotifier {
           capacity: capacity,
         ),
       );
+      await AppNotificationService.instance.syncDailyAttendanceReminder();
       await loadRooms();
       return true;
     } on RepositoryException catch (error) {
@@ -87,6 +90,7 @@ class RoomsController extends ChangeNotifier {
   Future<bool> deleteRoom(int roomId) async {
     try {
       await _repository.deleteRoom(roomId);
+      await AppNotificationService.instance.syncDailyAttendanceReminder();
       await loadRooms();
       return true;
     } catch (_) {

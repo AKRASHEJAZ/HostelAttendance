@@ -13,7 +13,7 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase();
 
   static const String databaseName = 'hostel_attendance.db';
-  static const int databaseVersion = 2;
+  static const int databaseVersion = 3;
 
   final DatabaseFactory? _databaseFactoryOverride;
   final String? _databaseNameOverride;
@@ -54,6 +54,9 @@ class AppDatabase {
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 2) {
             await _migrateToVersion2(db);
+          }
+          if (oldVersion < 3) {
+            await _migrateToVersion3(db);
           }
         },
       ),
@@ -162,6 +165,22 @@ class AppDatabase {
     await db.execute(
       'CREATE UNIQUE INDEX idx_room_assignments_active_student ON room_assignments(student_id) WHERE end_date IS NULL',
     );
+    await db.execute('''
+      CREATE TABLE out_passes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        reason TEXT NOT NULL,
+        out_time TEXT NOT NULL,
+        expected_return_time TEXT,
+        returned_time TEXT,
+        note TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute(
+      'CREATE UNIQUE INDEX idx_out_passes_active_student ON out_passes(student_id) WHERE returned_time IS NULL',
+    );
     await db.execute(
       'CREATE INDEX idx_attendance_records_date_room ON attendance_records(date, room_id)',
     );
@@ -209,6 +228,25 @@ class AppDatabase {
 
     await db.execute(
       'CREATE UNIQUE INDEX IF NOT EXISTS idx_room_assignments_active_student ON room_assignments(student_id) WHERE end_date IS NULL',
+    );
+  }
+
+  Future<void> _migrateToVersion3(Database db) async {
+    await db.execute('''
+      CREATE TABLE out_passes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        reason TEXT NOT NULL,
+        out_time TEXT NOT NULL,
+        expected_return_time TEXT,
+        returned_time TEXT,
+        note TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute(
+      'CREATE UNIQUE INDEX idx_out_passes_active_student ON out_passes(student_id) WHERE returned_time IS NULL',
     );
   }
 

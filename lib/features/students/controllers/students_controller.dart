@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/services/app_notification_service.dart';
 import '../../../data/models/hostel_room.dart';
 import '../../../data/models/student_list_item.dart';
 import '../../../data/models/student_record.dart';
@@ -59,6 +60,7 @@ class StudentsController extends ChangeNotifier {
         phone: phone,
         isActive: isActive,
       );
+      await AppNotificationService.instance.syncDailyAttendanceReminder();
       await loadData();
       return true;
     } catch (_) {
@@ -71,6 +73,7 @@ class StudentsController extends ChangeNotifier {
   Future<bool> updateStudent(StudentRecord student) async {
     try {
       await _studentRepository.updateStudent(student);
+      await AppNotificationService.instance.syncDailyAttendanceReminder();
       await loadData();
       return true;
     } catch (_) {
@@ -83,6 +86,7 @@ class StudentsController extends ChangeNotifier {
   Future<bool> deleteStudent(int studentId) async {
     try {
       await _studentRepository.deleteStudent(studentId);
+      await AppNotificationService.instance.syncDailyAttendanceReminder();
       await loadData();
       return true;
     } catch (_) {
@@ -103,6 +107,7 @@ class StudentsController extends ChangeNotifier {
         roomId: roomId,
         startDate: startDate,
       );
+      await AppNotificationService.instance.syncDailyAttendanceReminder();
       await loadData();
       return true;
     } on RepositoryException catch (error) {

@@ -101,6 +101,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'students_add_fab',
         onPressed: _openCreateStudentDialog,
         icon: const Icon(Icons.person_add_alt_1),
         label: const Text('Add student'),

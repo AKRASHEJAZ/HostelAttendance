@@ -29,10 +29,16 @@ class AttendanceRepository {
         students.name AS student_name,
         students.registration_no AS registration_no,
         rooms.id AS room_id,
-        rooms.name AS room_name
+        rooms.name AS room_name,
+        out_passes.id AS active_out_pass_id,
+        out_passes.reason AS active_out_pass_reason,
+        out_passes.out_time AS active_out_pass_out_time
       FROM room_assignments
       INNER JOIN students ON students.id = room_assignments.student_id
       INNER JOIN rooms ON rooms.id = room_assignments.room_id
+      LEFT JOIN out_passes
+        ON out_passes.student_id = students.id
+       AND out_passes.returned_time IS NULL
       WHERE room_assignments.room_id = ?
         AND room_assignments.start_date <= ?
         AND (
@@ -56,6 +62,11 @@ class AttendanceRepository {
         registrationNo: row['registration_no'] as String,
         roomId: row['room_id'] as int,
         roomName: row['room_name'] as String,
+        activeOutPassId: row['active_out_pass_id'] as int?,
+        activeOutPassReason: row['active_out_pass_reason'] as String?,
+        activeOutPassOutTime: row['active_out_pass_out_time'] == null
+            ? null
+            : DateTime.parse(row['active_out_pass_out_time'] as String),
       );
     }).toList();
   }
@@ -169,6 +180,39 @@ class AttendanceRepository {
     }).toList();
   }
 
+  Future<bool> hasPendingAttendanceForDate(DateTime date) async {
+    final normalizedDate = _normalizeDate(date);
+    final database = await _database.database;
+    final rows = await database.rawQuery(
+      '''
+      SELECT room_assignments.room_id
+      FROM room_assignments
+      INNER JOIN students ON students.id = room_assignments.student_id
+      LEFT JOIN attendance_records
+        ON attendance_records.student_id = room_assignments.student_id
+       AND attendance_records.room_id = room_assignments.room_id
+       AND attendance_records.date = ?
+      WHERE room_assignments.start_date <= ?
+        AND (
+          room_assignments.end_date IS NULL
+          OR room_assignments.end_date >= ?
+        )
+        AND students.is_active = 1
+      GROUP BY room_assignments.room_id
+      HAVING COUNT(DISTINCT room_assignments.student_id)
+          > COUNT(DISTINCT attendance_records.student_id)
+      LIMIT 1
+      ''',
+      [
+        normalizedDate.toIso8601String(),
+        normalizedDate.toIso8601String(),
+        normalizedDate.toIso8601String(),
+      ],
+    );
+
+    return rows.isNotEmpty;
+  }
+
   Future<DashboardSummary> getDashboardSummary(DateTime date) async {
     final normalizedDate = _normalizeDate(date);
     final database = await _database.database;
@@ -190,6 +234,22 @@ class AttendanceRepository {
       ],
     ))
         .first;
+    final activeOutPassRows = (await database.rawQuery(
+      '''
+      SELECT COUNT(*) AS count
+      FROM out_passes
+      WHERE out_time <= ?
+        AND (returned_time IS NULL OR returned_time > ?)
+      ''',
+      [
+        normalizedDate
+            .add(const Duration(days: 1))
+            .subtract(const Duration(microseconds: 1))
+            .toIso8601String(),
+        normalizedDate.toIso8601String(),
+      ],
+    ))
+        .first;
     final attendanceRows = await database.query(
       'attendance_records',
       where: 'date = ?',
@@ -204,6 +264,7 @@ class AttendanceRepository {
       totalRooms: (totalRoomsRow['count'] as int?) ?? 0,
       totalStudents: (totalStudentsRow['count'] as int?) ?? 0,
       assignedStudents: (assignedStudentRows['count'] as int?) ?? 0,
+      outPassCount: (activeOutPassRows['count'] as int?) ?? 0,
       presentCount: presentCount,
       absentCount: absentCount,
       leaveCount: leaveCount,

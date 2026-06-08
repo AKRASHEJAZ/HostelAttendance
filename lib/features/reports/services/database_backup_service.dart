@@ -41,16 +41,7 @@ class DatabaseBackupService {
         return null;
       }
 
-      final normalizedOutputPath = outputPath.endsWith('.db')
-          ? outputPath
-          : '$outputPath.db';
-
-      final outputFile = File(normalizedOutputPath);
-      if (!await outputFile.exists()) {
-        await outputFile.writeAsBytes(backupBytes, flush: true);
-      }
-
-      return normalizedOutputPath;
+      return outputPath;
     } finally {
       await _database.database;
     }
